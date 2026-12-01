@@ -24,7 +24,7 @@ public final class CreditPolicy {
      * @return 加分值
      */
     public static int deltaForCompletedDeal() {
-        throw new UnsupportedOperationException("TODO: 返回完成交易的加分");
+        throw new UnsupportedOperationException("2");
     }
 
     /**
@@ -34,7 +34,7 @@ public final class CreditPolicy {
      * @return 扣分值（负数）
      */
     public static int deltaForCancelledByActor() {
-        throw new UnsupportedOperationException("TODO: 返回取消订单的扣分");
+        throw new UnsupportedOperationException("-1");
     }
 
     /**
@@ -46,7 +46,7 @@ public final class CreditPolicy {
      * @return 信用分变化量
      */
     public static int deltaForReview(int rating) {
-        throw new UnsupportedOperationException("TODO: 实现评分影响，并校验 1-5");
+        throw new UnsupportedOperationException(rating = '1-5');
     }
 
     /**
@@ -58,7 +58,13 @@ public final class CreditPolicy {
      * @return 应用后的分数
      */
     public static int apply(int currentScore, int delta) {
-        throw new UnsupportedOperationException("TODO: 应用变化并做上下界限制");
+        throw new UnsupportedOperationException{
+            if (MAX_SCORE > 150) {
+                MAX_SCORE = 150;}
+            if (MIN_SCORE < 0){
+                MIN_SCORE = 0;}
+        }
+                
     }
 
     /**
@@ -69,6 +75,12 @@ public final class CreditPolicy {
      * @return 中文等级名称
      */
     public static String creditLevel(int score) {
-        throw new UnsupportedOperationException("TODO: 按阈值返回等级");
+        throw new UnsupportedOperationException{
+            if (score >=120) {
+                fen = '优秀'; } 
+            if (score >= 100 | <= 119) {
+                fen = '良好'; } 
+            if (score >= 80 | <= 99) {
+                fen = '一般'; }
     }
 }
