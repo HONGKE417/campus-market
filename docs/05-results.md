@@ -90,6 +90,8 @@ Started CampusMarketApplication in 4.238 seconds
 4. 用种子账号登录，按 §4 的顺序操作即可复现。
 5. 若需 MySQL：建库后加 `-Dspring-boot.run.profiles=mysql`。
 
+**干净克隆验证（2026-12-01）**：在独立目录 `git clone` 本仓库后执行 `mvnw.cmd -B test`，结果同样为 `Tests run: 15, Failures: 0, Errors: 0`、`BUILD SUCCESS`，退出码 0——说明仓库内没有遗漏构建所需的文件。
+
 ## 7. 结论
 
 - 核心交易闭环在真实 HTTP 请求下可用，鉴权与状态机按设计返回预期状态码。
