@@ -29,22 +29,19 @@ H2 console available at '/h2-console'. Database available at 'jdbc:h2:file:./dat
 Started CampusMarketApplication in 4.238 seconds
 ```
 
-冷启动约 4.2 秒；`GET /` 返回 200，页面大小约 12.8 KB。
-
-GitHub Actions：推送 `main` 后自动执行 `./mvnw -B verify`，最近一次运行结论为 **success**（见仓库 Actions 页面）。首次运行曾因 Windows 检出丢失 `mvnw` 可执行位而失败（exit 126），已用 `git update-index --chmod=+x mvnw` 修复并升级 actions 版本。
+首页和注册页分别位于 `GET /` 和 `GET /register.html`。GitHub Actions 工作流使用 JDK 21 执行 `./mvnw -B verify`。
 
 ## 3. 测试结果
 
 ```powershell
-.\mvnw.cmd -B test
+.\mvnw.cmd -B clean verify
 ```
 
-执行结果：
+在 Windows、Temurin 21.0.12.1 下执行 `mvnw.cmd -B clean verify` 的结果：
 
 ```
-[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
-[INFO] Total time: 8.187 s
 ```
 
 | 测试类 | 用例数 | 覆盖内容 | 结果 |
@@ -52,16 +49,17 @@ GitHub Actions：推送 `main` 后自动执行 `./mvnw -B verify`，最近一次
 | `TokenServiceTest` | 4 | 签发/校验、篡改签名、过期、畸形输入 | 通过 |
 | `PasswordHasherTest` | 3 | 正确口令、错误口令、随机盐、畸形存储串 | 通过 |
 | `OrderStatusMachineTest` | 4 | 合法迁移、终态锁定、非法迁移抛 409 | 通过 |
-| `MarketFlowTest` | 3 | 注册→发布→下单→确认→收货全流程；自购拦截；重复下单拦截 | 通过 |
+| `MarketFlowTest` | 6 | 晓星校区注册默认值、交易流程、自购与顺序重复下单拦截，以及买卖双方取消后的扣分持久化 | 通过 |
 | `CampusMarketApplicationTests` | 1 | 应用上下文加载 | 通过 |
+| `CreditPolicyTest` | 7 | 完成与取消的分值、评价规则、分数上下界、整数溢出、信用等级阈值 | 通过 |
 
-> 说明：`MarketFlowTest` 使用 `@Transactional` 回滚，不污染演示数据库；PBKDF2 迭代次数较高，单个用例注册耗时约 0.2–0.4 秒。
+> `MarketFlowTest` 使用独立的 H2 内存库。取消用例让业务事务真实提交，再重新查询用户信用分。
 
 ## 4. 接口实测（真实请求与响应摘要）
 
 | 请求 | 预期 | 实测 |
 |---|---|---|
-| `GET /` | 200 | 200，12,782 bytes |
+| `GET /` | 200 | 200，显示商品列表 |
 | `POST /api/auth/login`（`stu_li/123456`） | 200 + token | `code=0`，token 长度 83 |
 | `GET /api/items` | 200，仅 ON_SALE | `total=6`（种子数据） |
 | `POST /api/orders`（itemId=3，买家 stu_li） | 200，CREATED | `code=0`，status=`CREATED` |
@@ -75,14 +73,13 @@ GitHub Actions：推送 `main` 后自动执行 `./mvnw -B verify`，最近一次
 
 以上数据为 2026-12-01 本地实测记录；删除 `data/` 后重启会重新写入种子数据。
 
-## 5. 页面截图
+信用分修复后，使用打包的 JAR 和独立 H2 内存库复测 HTTP 流程。五星评价后，买家信用分为 102，卖家为 104。买家取消另一笔订单后扣至 101。卖家取消一笔已确认的订单后扣至 103，等级为“良好”。两次取消均将订单转换为 `CANCELLED`，商品恢复为 `ON_SALE`。
 
-| 截图 | 文件 | 状态 |
-|---|---|---|
-| 商品列表页 | `docs/images/ui-home.png` | 待补（D6 拍摄） |
-| 发布商品弹窗 | `docs/images/ui-publish.png` | 待补 |
-| H2 控制台订单表 | `docs/images/h2-console.png` | 待补 |
-| 测试报告 | `docs/images/test-report.png` | 待补 |
+## 5. 晓星校区注册页
+
+![晓星校区注册页韩语版](images/register-ko.png)
+
+在 Chrome 的桌面和移动视口检查了注册页。验证项目包括中韩切换时保留表单输入、两次密码不一致、用户名重复、成功后自动登录，以及个人资料保存的晓星校区默认值。[移动端截图](images/register-mobile.png)
 
 ## 6. 复现步骤（评分人视角）
 
@@ -92,10 +89,8 @@ GitHub Actions：推送 `main` 后自动执行 `./mvnw -B verify`，最近一次
 4. 用种子账号登录，按 §4 的顺序操作即可复现。
 5. 若需 MySQL：建库后加 `-Dspring-boot.run.profiles=mysql`。
 
-**干净克隆验证（2026-12-01）**：在独立目录 `git clone` 本仓库后执行 `mvnw.cmd -B test`，结果同样为 `Tests run: 15, Failures: 0, Errors: 0`、`BUILD SUCCESS`，退出码 0——说明仓库内没有遗漏构建所需的文件。
-
 ## 7. 结论
 
 - 核心交易闭环在真实 HTTP 请求下可用，鉴权与状态机按设计返回预期状态码。
-- 15 个自动化用例覆盖了安全关键路径与业务规则，构建可重复。
-- 尚未做压测，性能数据仅为基础观察；Controller 层校验与前端分页仍缺，已在 `docs/06-analysis.md` 列为后续工作。
+- 本地构建的 25 个自动化用例通过，包含默认校区、取消扣分持久化和整数溢出回归用例。
+- 性能数据来自本地功能验证。前端分页和压力测试的适用范围见[分析与讨论](06-analysis.md)。

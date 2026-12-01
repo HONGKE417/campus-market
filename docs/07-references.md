@@ -18,8 +18,8 @@
 14. Gamma, E. et al. Design Patterns: Elements of Reusable Object-Oriented Software. Addison-Wesley, 1994. （状态机、拦截器链的动机）
 15. Schwartz, B. et al. 高性能 MySQL（第 4 版）. 电子工业出版社. （锁与索引对并发写入的影响）
 16. Oracle. Java Platform, Standard Edition 21 API Specification. https://docs.oracle.com/en/java/javase/21/docs/api/ （`Mac`、`PBEKeySpec`、`MessageDigest`）
+17. 大邱加图立大学。[晓星校区官方指南](https://dcu.cu.ac.kr/introduction/campus/hyoseong)（校区名称、地址、建筑编号与河阳站）
 
 ## 引用规范说明
 
-- 代码中若出现 `// [Ref-n] ...`，表示该实现参考了对应条目，但**代码为本人编写**。
-- `THIRD_PARTY.md` 列出所有第三方依赖及其许可证；两份文件需保持一致。
+- `[Ref-n]` 标记对应的技术参考资料。第三方组件和许可证见[第三方说明](../THIRD_PARTY.md)。

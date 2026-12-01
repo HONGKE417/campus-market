@@ -17,6 +17,8 @@ import java.time.Instant;
 @Table(name = "users", uniqueConstraints = @UniqueConstraint(columnNames = "username"))
 public class User {
 
+    public static final String DEFAULT_CAMPUS = "대구가톨릭대학교 효성캠퍼스 (하양)";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -37,7 +39,7 @@ public class User {
     private String contact;
 
     @Column(nullable = false)
-    private int creditScore = 100;
+    private int creditScore = CreditPolicy.BASE_SCORE;
 
     @Column(nullable = false, length = 16)
     private String role = "USER";

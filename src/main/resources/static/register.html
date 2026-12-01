@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>회원가입 | 하양 캠퍼스 마켓</title>
+  <link rel="stylesheet" href="/register.css">
+  <script src="/register.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">↗</span>
+      <span data-text="brand">하양 캠퍼스 마켓</span>
+    </a>
+    <nav class="languages" aria-label="언어 / 语言">
+      <button type="button" data-language="ko" lang="ko" aria-pressed="true">한국어</button>
+      <button type="button" data-language="zh" lang="zh-CN" aria-pressed="false">中文</button>
+    </nav>
+  </header>
+
+  <main class="registration">
+    <section class="form-panel" aria-labelledby="registration-heading">
+      <a class="back" href="/"><span aria-hidden="true">←</span> <span data-text="back">마켓으로 돌아가기</span></a>
+      <h1 id="registration-heading" data-text="heading">회원가입</h1>
+      <p class="intro" data-text="intro">효성캠퍼스에서 쓸 마켓 계정을 만들어 보세요.</p>
+
+      <form id="registration-form" method="post" action="/api/auth/register">
+        <div class="field">
+          <label for="username" data-text="username">마켓 아이디</label>
+          <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="20" aria-describedby="username-hint">
+          <p id="username-hint" class="hint" data-text="usernameHint">로그인에 사용할 아이디를 3~20자로 입력하세요.</p>
+        </div>
+        <div class="field">
+          <label for="nickname" data-text="nickname">닉네임</label>
+          <input id="nickname" name="nickname" autocomplete="nickname" required maxlength="20" aria-describedby="nickname-hint">
+          <p id="nickname-hint" class="hint" data-text="nicknameHint">상품을 올리면 다른 이용자에게 표시되는 이름입니다.</p>
+        </div>
+        <div class="password-fields">
+          <div class="field">
+            <label for="password" data-text="password">비밀번호</label>
+            <input id="password" name="password" type="password" autocomplete="new-password" required minlength="6" maxlength="64" aria-describedby="password-hint">
+            <p id="password-hint" class="hint" data-text="passwordHint">6~64자의 새 비밀번호를 입력하세요.</p>
+          </div>
+          <div class="field">
+            <label for="confirmation" data-text="confirmation">비밀번호 확인</label>
+            <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" required minlength="6" maxlength="64">
+          </div>
+        </div>
+        <div class="field campus-field">
+          <span class="campus-icon" aria-hidden="true">⌖</span>
+          <div>
+            <span class="campus-label" data-text="campusLabel">이용 캠퍼스</span>
+            <strong data-text="campusName">대구가톨릭대학교 효성캠퍼스 (하양)</strong>
+          </div>
+        </div>
+        <p class="form-policy" data-text="privacy">수업 프로젝트용 계정입니다. 학번, 학교 이메일, 포털 비밀번호는 받지 않습니다.</p>
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+        <button id="submit-registration" class="submit" type="submit"><span id="submit-label" data-text="submit">계정 만들기</span><span aria-hidden="true">→</span></button>
+      </form>
+      <p class="sign-in"><span data-text="already">계정이 있으신가요?</span> <a href="/?login=1" data-text="signIn">로그인</a></p>
+    </section>
+
+    <aside class="campus-panel" aria-labelledby="campus-title">
+      <p class="university" data-text="university">대구가톨릭대학교</p>
+      <h2 id="campus-title" data-text="campusTitle">하양에서 만나요.</h2>
+      <p class="region" data-text="region">효성캠퍼스 · 경상북도 경산시 하양읍 하양로 13-13</p>
+      <div class="meeting-points">
+        <h3 data-text="meetTitle">직거래 약속 장소</h3>
+        <p data-text="meetIntro">거래할 때 찾기 쉬운 교내외 장소입니다.</p>
+        <ul>
+          <li><span class="location-code">A06</span><span data-text="union">제1학생회관 앞</span></li>
+          <li><span class="location-code">A08</span><span data-text="library">중앙도서관 앞</span></li>
+          <li><span class="location-code station" aria-hidden="true">1</span><span data-text="station">하양(대구가톨릭대학교)역</span></li>
+        </ul>
+      </div>
+      <a class="map-link" href="https://dcu.cu.ac.kr/introduction/campus/hyoseong" data-text="map">효성캠퍼스 지도와 교통 안내 ↗</a>
+    </aside>
+  </main>
+</body>
+</html>

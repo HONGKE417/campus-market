@@ -95,10 +95,10 @@ TradeOrder order = new TradeOrder(item, buyer, item.getSeller(), item.getPriceCe
 
 | 方案 | 否决原因 |
 |---|---|
-| Spring Security + JWT 库 | 黑盒多、答辩难逐行解释；本项目希望鉴权代码完全可讲 |
+| Spring Security + JWT 库 | 项目采用显式的口令散列、令牌签发与拦截器实现，便于观察鉴权流程 |
 | H2 内存库 | 重启即丢数据，演示“历史订单”时会翻车 |
 | MyBatis + 手写 SQL | 需要额外配置，且本项目查询以简单组合为主，JPA Specification 足够 |
-| Vue/React 前端 | 引入 Node 构建链，答辩现场多一个失败点；原生 JS 单页已能覆盖演示 |
+| Vue/React 前端 | 原生页面直接由 Spring Boot 提供，减少独立构建依赖 |
 | 分布式锁 | 单机部署，Redis 属于过度设计，已列入后续工作 |
 
 ## 6. 代码规模

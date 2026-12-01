@@ -1,133 +1,55 @@
-# 校园二手集市 · Campus Market
+# 河阳校园集市
 
-> 2026 学年度 第二学期《Java 程序设计》期末项目（选题：**高难度档位**）
-> 一个面向校内场景的二手交易平台：实名注册、商品发布、订单状态机、信用分与交易评价。后端 API 与鉴权逻辑均由本人独立实现。
+**简体中文** · [한국어](README.ko.md)
 
-![Java](https://img.shields.io/badge/Java-21-2f6bff)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-6db33f)
-![Build](https://img.shields.io/badge/build-Maven%20Wrapper-c71a36)
-![License](https://img.shields.io/badge/license-MIT-8a8a8a)
+2026 学年度第二学期 Java 程序设计期末项目 · 장위펑（HONGKE417）
 
-演示视频（加分项，公开于 YouTube）：**[待上传后替换为链接]**
+面向大邱加图立大学晓星校区（河阳）的校园二手交易项目。学生可以创建集市账号、浏览和发布闲置商品、下单并线下交接。订单确认、收货、取消和评价由后端记录。
 
----
+![晓星校区注册页](docs/images/register-ko.png)
 
-## 1. 快速开始
+## 运行
 
-环境要求：JDK 21（项目在 Temurin 21.0.12 上验证），无需预装 Maven / MySQL。
+需要 JDK 21。仓库自带 Maven Wrapper，默认使用 H2 文件数据库。
 
-```bash
-# 克隆后直接启动（首次运行会下载依赖，约 2-4 分钟）
-./mvnw spring-boot:run            # Windows: mvnw.cmd spring-boot:run
-
-# 浏览器访问
-http://localhost:8080             # 前端页面
-http://localhost:8080/h2-console  # H2 控制台（JDBC URL: jdbc:h2:file:./data/campusdb，用户 sa，密码留空）
+```powershell
+git clone https://github.com/HONGKE417/campus-market.git
+cd campus-market
+.\mvnw.cmd spring-boot:run
 ```
 
-演示账号（数据库为空时自动写入）：`stu_li` / `stu_wang` / `stu_zhao`，口令均为 `123456`。
-如需连接 MySQL：先执行 `CREATE DATABASE campus_market DEFAULT CHARACTER SET utf8mb4;`，再用
-`./mvnw spring-boot:run -Dspring-boot.run.profiles=mysql` 启动，连接信息见 `src/main/resources/application-mysql.properties`。
+Linux 或 macOS 使用 `./mvnw spring-boot:run`。打开 [集市首页](http://localhost:8080/) 或 [注册页](http://localhost:8080/register.html)。默认演示数据库首次初始化时会创建 `stu_li`、`stu_wang`、`stu_zhao`，密码均为 `123456`。
 
-> 生产部署请务必通过环境变量 `APP_AUTH_SECRET` 覆盖默认令牌密钥。
+## 功能与接口
 
-## 2. 功能与接口
+| 功能 | 实现 |
+|---|---|
+| 注册与登录 | 独立的集市账号。注册页默认韩语，可切换中文，新账号默认关联晓星校区。 |
+| 商品 | 浏览、分类和关键词搜索、发布和下单可在网页操作。商品修改与下架通过 API 提供。 |
+| 订单 | API 提供卖家确认、买家收货、交易双方取消及订单查询。订单状态机控制合法迁移，下单时锁定商品行。 |
+| 信用与评价 | 完成交易、取消和评价会触发信用分调整。个人资料显示分数和等级。 |
 
-| 模块 | 主要接口 | 说明 |
-|---|---|---|
-| 认证 | `POST /api/auth/register`、`POST /api/auth/login` | PBKDF2 口令存储；HMAC-SHA256 令牌签发 |
-| 用户 | `GET /api/users/me`、`PATCH /api/users/me` | 个人资料与信用分查询 |
-| 商品 | `GET /api/items`、`GET /api/items/{id}`、`POST /api/items`、`PATCH /api/items/{id}`、`POST /api/items/{id}/off-shelf` | 关键词/分类检索、浏览计数、卖家权限校验 |
-| 订单 | `POST /api/orders`、`POST /api/orders/{id}/confirm`、`/complete`、`/cancel`、`GET /api/orders/mine` | 状态机约束 + 下单行锁，防超卖 |
-| 评价 | `POST /api/reviews`、`GET /api/reviews/user/{userId}` | 订单完成后买家评价卖家，影响信用分 |
-| 前端 | `GET /` | 单页演示界面（原生 JS，无构建步骤） |
+主要接口位于 `/api/auth`、`/api/users`、`/api/items`、`/api/orders` 和 `/api/reviews`。可复现的请求和结果见[运行与结果](docs/05-results.md)。校区名称、地址及注册页地标依据[学校官方校园指南](https://dcu.cu.ac.kr/introduction/campus/hyoseong)。
 
-统一响应格式：`{ "code": 0, "message": "ok", "data": ... }`；失败时 `code` 为业务错误码（见 `docs/03-design.md`）。
+## 架构与测试
 
-## 3. 架构
+浏览器中的 HTML、CSS 和 JavaScript 通过 REST API 访问 Spring Boot 4.2。Java 后端由 Controller、Service 和 Repository 分层，JPA 管理数据持久化。密码使用带随机盐的 PBKDF2 存储，鉴权令牌使用 HMAC-SHA256 签名。
 
-```mermaid
-flowchart LR
-    UI[静态前端 index.html] -->|REST + Bearer| F[AuthInterceptor]
-    F --> C[Controller 层]
-    C --> S[Service 层: 业务规则/状态机]
-    S --> R[Repository 层]
-    R --> DB[(H2 / MySQL)]
-    S -.->|令牌校验| T[TokenService]
-    S -.->|口令哈希| P[PasswordHasher]
-```
+Windows 运行 `.\mvnw.cmd -B clean verify`，Linux 或 macOS 运行 `./mvnw -B clean verify`。测试覆盖账号注册、口令和令牌、订单状态迁移、顺序重复下单拦截、取消后的扣分持久化，以及信用分边界。
 
-分层与职责边界、状态机设计、并发控制方案见 [docs/03-design.md](docs/03-design.md)。
-
-## 4. 技术难点（对应难度档位说明）
-
-1. **鉴权自研而非套框架**：不引入 Spring Security，令牌由 HMAC-SHA256 签发、`MessageDigest.isEqual` 常量时间比较，令牌格式与失效策略可逐行讲解（`auth/TokenService.java`）。
-2. **并发下单**：`SELECT ... FOR UPDATE` 行锁 + `@Version` 乐观锁双保险，避免同一商品被两个买家同时下单（`ItemRepository#findByIdForUpdate`、`OrderService#create`）。
-3. **订单状态机**：合法迁移集中在 `OrderStatusMachine`，Service 不写散落的 if-else，状态机可脱离数据库单测。
-4. **口令安全**：PBKDF2-HMAC-SHA256 + 16 字节随机盐 + 210000 次迭代，存储格式自带参数，便于日后升级迭代次数。
-5. **信用分与评价一致性**：评价、订单完成、取消三类动作对信用分的影响在同一事务内完成，并做上下界钳制。
-
-## 5. 文档索引（对应课程要求的七项内容）
+## 课程报告
 
 | 文档 | 内容 |
 |---|---|
-| [01 选题理由](docs/01-topic-rationale.md) | 动机、目标用户、与课程知识点的对应 |
-| [02 相关研究](docs/02-related-work.md) | 同类系统、鉴权方案、并发控制方案的调研与对比 |
-| [03 程序设计](docs/03-design.md) | 需求、架构、数据模型、状态机、异常与安全设计 |
-| [04 程序实现](docs/04-implementation.md) | 关键代码走读、踩坑记录、被否决的方案 |
-| [05 运行与结果](docs/05-results.md) | 环境、构建、测试报告、接口实测记录 |
-| [06 分析与讨论](docs/06-analysis.md) | 性能与安全分析、局限、后续工作 |
-| [07 参考文献](docs/07-references.md) | 规范引用，第三方来源逐条对应 |
-| [08 附录](docs/08-appendix.md) | 环境版本、AI 辅助说明、提交记录、答辩预案 |
+| [01 选题理由](docs/01-topic-rationale.md) | 校园问题、使用场景与课程知识 |
+| [02 相关研究](docs/02-related-work.md) | 同类服务和备选方案 |
+| [03 程序设计](docs/03-design.md) | 需求、数据结构、订单与事务 |
+| [04 程序实现](docs/04-implementation.md) | 主要模块及代码路径 |
+| [05 运行与结果](docs/05-results.md) | 运行环境、测试、接口与注册页 |
+| [06 分析与讨论](docs/06-analysis.md) | 一致性分析、性能和适用范围 |
+| [07 参考文献](docs/07-references.md) | 技术资料与校区信息来源 |
+| [08 附录](docs/08-appendix.md) | 个人贡献、AI 协作与行数统计 |
 
-## 6. 目录结构
+项目作者提交了信用分策略初稿。可运行版本由作者与 AI 协作完成。贡献范围和占比口径见[附录](docs/08-appendix.md)，外部依赖见[第三方说明](THIRD_PARTY.md)。
 
-```
-campus-market/
-├─ src/main/java/com/example/campusmarket/
-│  ├─ auth/      # 令牌、口令哈希、拦截器、参数解析器
-│  ├─ common/    # 统一响应、错误码、全局异常处理
-│  ├─ config/    # Web 配置
-│  ├─ item/      # 商品领域
-│  ├─ order/     # 订单领域与状态机
-│  ├─ review/    # 评价领域
-│  ├─ seed/      # 演示数据
-│  └─ user/      # 用户与认证
-├─ src/main/resources/static/index.html   # 演示前端
-├─ src/test/java/...                      # 单元测试与业务流程测试
-├─ docs/                                  # 课程要求的七项文档
-└─ .github/workflows/ci.yml               # 自动构建与测试
-```
-
-## 7. 测试
-
-```bash
-./mvnw test        # Windows: mvnw.cmd test
-```
-
-当前测试覆盖：令牌签发/篡改/过期、口令哈希与盐、订单状态机、端到端交易流程（注册→发布→下单→确认→收货→状态校验）以及并发重复下单拦截。测试结果与接口实测记录写入 `docs/05-results.md`。
-
-## 8. 原创性与第三方说明
-
-- 未复制任何开源项目源码；代码为**本人与 AI 协作完成**：本人独立实现信用分策略模块，其余由 AI 生成初稿、本人逐文件审阅修改。比例与范围见下方“本人编写的部分”。
-- 使用的第三方组件仅为构建与运行依赖（Spring Boot / Spring Framework / Hibernate / H2 / MySQL Connector），逐条列在 [THIRD_PARTY.md](THIRD_PARTY.md)，并注明许可证与用途。
-- 设计思想参考（未复制代码）：RFC 7519（JWT 结构）、OWASP Password Storage Cheat Sheet、Spring 官方文档。详见 [docs/07-references.md](docs/07-references.md)。
-
-### 本人编写的部分（课程要求）
-
-| 项 | 内容 |
-|---|---|
-| 本人独立编写 | `src/main/java/com/example/campusmarket/user/CreditPolicy.java`：5 个方法、9 处规则判断，约 36 行有效代码 |
-| 本人完成的其他修改 | README 版权署名、`LICENSE` |
-| **占代码总量比例** | **约 1.9%**（36 / 1903 行主代码）；按模块计为 38 个 Java 文件中的 1 个 |
-| 其余部分 | AI 生成初稿，本人审阅确认；业务规则、技术选型与最终取舍由本人负责 |
-
-完整说明见 [docs/08-appendix.md](docs/08-appendix.md) 第 2 节（含 AI 辅助范围与验证记录）。
-
-## 9. 提交记录说明
-
-仓库按“功能分支 + PR”的方式演进，提交信息遵循 `feat/fix/docs/test` 前缀；关键节点打 tag：`v0.1`（认证与商品）、`v0.5`（订单与评价）、`v1.0`（交付）。完整过程见 GitHub 的 Commits / Pull requests 页面。
-
-## 10. 许可证
-
-[MIT](LICENSE) © 2026 [장위펑]
+[MIT 许可证](LICENSE) © 2026 장위펑

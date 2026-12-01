@@ -3,8 +3,8 @@ package com.example.campusmarket.user;
 /**
  * 信用分策略。
  *
- * <p>规则与实现由本人完成（第一版在 GitHub 网页端提交）；AI 仅协助修正语法错误、
- * 提供验收用例，并把该策略接入业务层。信用分取值 [0,150]，基准 100。</p>
+ * <p>本人在 GitHub 网页端提交初稿（9cbda62），AI 协助完成可运行实现、业务接入与回归修复。
+ * 信用分取值 [0,150]，基准 100。</p>
  */
 public final class CreditPolicy {
 
@@ -56,14 +56,14 @@ public final class CreditPolicy {
      * @return 应用后的分数
      */
     public static int apply(int currentScore, int delta) {
-        int next = currentScore + delta;
+        long next = (long) currentScore + delta;
         if (next < MIN_SCORE) {
             return MIN_SCORE;
         }
         if (next > MAX_SCORE) {
             return MAX_SCORE;
         }
-        return next;
+        return (int) next;
     }
 
     /**

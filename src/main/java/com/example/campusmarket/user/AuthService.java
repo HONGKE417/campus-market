@@ -28,7 +28,8 @@ public class AuthService {
         if (users.existsByUsername(username)) {
             throw new BusinessException(ErrorCode.CONFLICT, "用户名已被占用");
         }
-        User user = new User(username, passwordHasher.hash(rawPassword), nickname, campus);
+        String registeredCampus = campus == null || campus.isBlank() ? User.DEFAULT_CAMPUS : campus;
+        User user = new User(username, passwordHasher.hash(rawPassword), nickname, registeredCampus);
         users.save(user);
         return issue(user);
     }

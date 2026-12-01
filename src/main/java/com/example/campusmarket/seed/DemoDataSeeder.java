@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * 演示数据：仅在用户表为空且 app.seed.enabled=true 时写入，
- * 便于答辩现场直接演示，也避免每次重启重复插入。
+ * 避免已有用户或业务数据的数据库重复初始化。
  */
 @Component
 public class DemoDataSeeder implements ApplicationRunner {
@@ -42,9 +42,9 @@ public class DemoDataSeeder implements ApplicationRunner {
             return;
         }
         String hash = passwordHasher.hash("123456");
-        User li = users.save(new User("stu_li", hash, "李同学", "东校区"));
-        User wang = users.save(new User("stu_wang", hash, "王同学", "西校区"));
-        User zhao = users.save(new User("stu_zhao", hash, "赵同学", "东校区"));
+        User li = users.save(new User("stu_li", hash, "李同学", User.DEFAULT_CAMPUS));
+        User wang = users.save(new User("stu_wang", hash, "王同学", User.DEFAULT_CAMPUS));
+        User zhao = users.save(new User("stu_zhao", hash, "赵同学", User.DEFAULT_CAMPUS));
 
         List<Item> demoItems = List.of(
                 new Item(li, "二手自行车（27 寸）", "骑了一年，刹车和变速正常，送车锁。", 32000, "交通", "GOOD"),

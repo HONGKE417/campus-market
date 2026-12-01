@@ -42,6 +42,12 @@ class CreditPolicyTest {
     }
 
     @Test
+    void scoreClampsBeforeNarrowingLargeSums() {
+        assertEquals(150, CreditPolicy.apply(100, Integer.MAX_VALUE));
+        assertEquals(0, CreditPolicy.apply(Integer.MIN_VALUE, -1));
+    }
+
+    @Test
     void creditLevelUsesThresholds() {
         assertEquals("优秀", CreditPolicy.creditLevel(120));
         assertEquals("良好", CreditPolicy.creditLevel(119));

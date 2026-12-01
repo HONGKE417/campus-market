@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>校园二手集市 · Campus Market</title>
+  <title>河阳校园集市 · 하양 캠퍼스 마켓</title>
   <style>
     :root {
       --bg: #f5f7fb;
       --card: #ffffff;
       --ink: #1d2433;
       --muted: #6b7280;
-      --brand: #2f6bff;
+      --brand: #195941;
       --line: #e5e9f2;
       --ok: #12805c;
     }
@@ -23,17 +23,19 @@
     }
     .topbar {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 14px 28px; background: #0f172a; color: #fff;
+      padding: 14px 28px; background: #19362c; color: #fff;
       position: sticky; top: 0; z-index: 10;
     }
     .brand { font-weight: 700; font-size: 18px; letter-spacing: .5px; }
-    .brand span { font-weight: 400; font-size: 12px; color: #9fb0d0; margin-left: 8px; }
+    .brand span { font-weight: 400; font-size: 12px; color: #dce8d6; margin-left: 8px; }
     .actions { display: flex; gap: 8px; align-items: center; }
     button {
       border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer;
       font-size: 13px; background: var(--brand); color: #fff;
     }
-    button.ghost { background: transparent; border: 1px solid #3b4a66; color: #dbe4f5; }
+    button.ghost { background: transparent; border: 1px solid #779287; color: #fff; }
+    .register-link { border-radius: 8px; padding: 8px 12px; font-size: 13px; text-decoration: none; background: #e3edbb; color: #19362c; }
+    .login-register-link { align-self: center; font-size: 13px; color: var(--brand); }
     button:disabled { opacity: .5; cursor: not-allowed; }
     .who { font-size: 13px; color: #cbd5e1; margin-right: 6px; }
     main { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
@@ -69,6 +71,10 @@
     input, textarea, select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; font-family: inherit; }
     .row { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; }
     .hint { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.6; }
+    @media (max-width: 580px) {
+      .topbar { padding: 12px 14px; gap: 8px; flex-wrap: wrap; }
+      .brand span { display: block; margin: 2px 0 0; }
+    }
     #toast {
       position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
       background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px;
@@ -80,10 +86,11 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand">校园二手集市<span>Campus Market</span></div>
+  <div class="brand">河阳校园集市<span lang="ko">하양 캠퍼스 마켓</span></div>
   <div class="actions">
     <span id="who" class="who"></span>
     <button id="authBtn">登录</button>
+    <a id="registerLink" class="register-link" href="/register.html">注册</a>
     <button id="logoutBtn" class="ghost" hidden>退出</button>
     <button id="publishBtn" hidden>发布商品</button>
   </div>
@@ -91,8 +98,8 @@
 
 <main>
   <section class="hero">
-    <h1>让闲置在校园里流动起来</h1>
-    <p>实名注册 · 信用分 · 订单状态流转 · 交易后评价。所有接口由本项目自行实现。</p>
+    <h1>晓星校区二手集市</h1>
+    <p>大邱加图立大学 · 河阳 · 校园当面交易</p>
   </section>
 
   <div class="toolbar">
@@ -109,19 +116,13 @@
 </main>
 
 <dialog id="authDialog">
-  <h2 id="authTitle">登录</h2>
-  <label>用户名</label>
+  <h2>登录</h2>
+  <label for="username">用户名</label>
   <input id="username" autocomplete="username">
-  <label>密码</label>
+  <label for="password">密码</label>
   <input id="password" type="password" autocomplete="current-password">
-  <div id="registerOnly" hidden>
-    <label>昵称</label>
-    <input id="nickname">
-    <label>校区</label>
-    <input id="campus" placeholder="例如：东校区">
-  </div>
   <div class="row">
-    <button class="ghost" id="switchMode" type="button">切换到注册</button>
+    <a class="login-register-link" href="/register.html">注册账号</a>
     <button id="authSubmit" type="button">登录</button>
   </div>
   <p class="hint">演示账号：stu_li / 123456（数据库为空时会自动写入）</p>
@@ -158,8 +159,7 @@
 <script>
   const state = {
     token: localStorage.getItem('cm_token'),
-    user: JSON.parse(localStorage.getItem('cm_user') || 'null'),
-    mode: 'login'
+    user: null
   };
   const $ = (id) => document.getElementById(id);
 
@@ -172,12 +172,13 @@
   }
 
   async function api(path, options = {}) {
+    const token = state.token;
     const headers = { 'Content-Type': 'application/json' };
-    if (state.token) headers.Authorization = 'Bearer ' + state.token;
+    if (token) headers.Authorization = 'Bearer ' + token;
     const response = await fetch(path, { ...options, headers: { ...headers, ...(options.headers || {}) } });
     const body = await response.json().catch(() => ({ code: 500, message: '响应不是合法 JSON' }));
     if (!response.ok || body.code !== 0) {
-      if (response.status === 401) signOut(false);
+      if (response.status === 401 && token === state.token) signOut(false);
       throw new Error(body.message || '请求失败');
     }
     return body.data;
@@ -193,8 +194,22 @@
   function refreshIdentity() {
     $('who').textContent = state.user ? `${state.user.nickname} · 信用 ${state.user.creditScore}（${state.user.creditLevel}）` : '';
     $('authBtn').hidden = !!state.user;
+    $('registerLink').hidden = !!state.user;
     $('logoutBtn').hidden = !state.user;
     $('publishBtn').hidden = !state.user;
+  }
+
+  async function restoreIdentity() {
+    const token = state.token;
+    if (!token) return;
+    try {
+      const user = await api('/api/users/me');
+      if (state.token !== token) return;
+      state.user = user;
+      refreshIdentity();
+    } catch (err) {
+      if (state.token === token) toast(err.message, true);
+    }
   }
 
   function signOut(notify = true) {
@@ -245,7 +260,7 @@
   }
 
   async function buy(itemId) {
-    if (!state.user) { toast('请先登录', true); openAuth('login'); return; }
+    if (!state.user) { toast('请先登录', true); openAuth(); return; }
     try {
       const order = await api('/api/orders', { method: 'POST', body: JSON.stringify({ itemId: Number(itemId) }) });
       toast(`下单成功：${order.itemTitle}，等待卖家确认`);
@@ -255,12 +270,7 @@
     }
   }
 
-  function openAuth(mode) {
-    state.mode = mode;
-    $('authTitle').textContent = mode === 'login' ? '登录' : '注册';
-    $('authSubmit').textContent = mode === 'login' ? '登录' : '注册';
-    $('switchMode').textContent = mode === 'login' ? '切换到注册' : '切换到登录';
-    $('registerOnly').hidden = mode === 'login';
+  function openAuth() {
     $('authDialog').showModal();
   }
 
@@ -269,19 +279,14 @@
       username: $('username').value.trim(),
       password: $('password').value
     };
-    if (state.mode === 'register') {
-      payload.nickname = $('nickname').value.trim();
-      payload.campus = $('campus').value.trim();
-    }
     try {
-      const result = await api('/api/auth/' + state.mode, { method: 'POST', body: JSON.stringify(payload) });
+      const result = await api('/api/auth/login', { method: 'POST', body: JSON.stringify(payload) });
       state.token = result.token;
       state.user = result.user;
       localStorage.setItem('cm_token', state.token);
-      localStorage.setItem('cm_user', JSON.stringify(state.user));
       refreshIdentity();
       $('authDialog').close();
-      toast(state.mode === 'login' ? '登录成功' : '注册成功，已自动登录');
+      toast('登录成功');
     } catch (err) {
       toast(err.message, true);
     }
@@ -309,9 +314,8 @@
 
   $('searchBtn').addEventListener('click', loadItems);
   $('keyword').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadItems(); });
-  $('authBtn').addEventListener('click', () => openAuth('login'));
+  $('authBtn').addEventListener('click', openAuth);
   $('logoutBtn').addEventListener('click', () => signOut());
-  $('switchMode').addEventListener('click', () => openAuth(state.mode === 'login' ? 'register' : 'login'));
   $('authSubmit').addEventListener('click', submitAuth);
   $('publishBtn').addEventListener('click', () => $('publishDialog').showModal());
   $('publishCancel').addEventListener('click', () => $('publishDialog').close());
@@ -322,6 +326,13 @@
   });
 
   refreshIdentity();
+  restoreIdentity().then(() => {
+    const url = new URL(location.href);
+    if (url.searchParams.get('login') !== '1') return;
+    url.searchParams.delete('login');
+    history.replaceState(null, '', url);
+    if (!state.user) openAuth();
+  });
   loadItems();
 </script>
 </body>

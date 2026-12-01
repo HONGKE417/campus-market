@@ -85,7 +85,8 @@ public class OrderService {
             item.setStatus(ItemStatus.ON_SALE);
             item.touch();
         }
-        actor.adjustCredit(CreditPolicy.deltaForCancelledByActor());
+        User cancellingParty = isBuyer ? order.getBuyer() : order.getSeller();
+        cancellingParty.adjustCredit(CreditPolicy.deltaForCancelledByActor());
         return OrderView.from(order);
     }
 

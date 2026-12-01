@@ -6,11 +6,15 @@ import com.example.campusmarket.item.ItemView;
 import com.example.campusmarket.order.OrderService;
 import com.example.campusmarket.order.OrderView;
 import com.example.campusmarket.user.AuthService;
+import com.example.campusmarket.user.CreditPolicy;
 import com.example.campusmarket.user.User;
 import com.example.campusmarket.user.UserRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,10 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 端到端业务流程测试：注册 → 发布 → 下单 → 卖家确认 → 买家收货 → 评价。
- * 使用 @Transactional 回滚，不污染演示数据库。
+ * 在独立的内存数据库中验证交易流程和事务提交后的状态。
  */
-@SpringBootTest
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:market-flow;DB_CLOSE_DELAY=-1")
 @Transactional
 class MarketFlowTest {
 
@@ -36,6 +39,15 @@ class MarketFlowTest {
 
     @Autowired
     private UserRepository users;
+
+    @Test
+    void registrationDefaultsToHayangCampusAndPreservesExplicitCampus() {
+        long newAccount = authService.register("hayang_user", "123456", "晓星同学", null).user().id();
+        assertEquals(User.DEFAULT_CAMPUS, users.findById(newAccount).orElseThrow().getCampus());
+
+        AuthService.LoginResult legacy = authService.register("legacy_user", "123456", "旧账号", "原校区");
+        assertEquals("原校区", legacy.user().campus());
+    }
 
     @Test
     void dealCanBeCompletedAndReviewed() {
@@ -92,5 +104,25 @@ class MarketFlowTest {
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> orderService.create(b2, item.id()));
         assertEquals(40900, ex.getCode());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void cancellationPersistsPenaltyForCancellingParty(boolean buyerCancels) {
+        String suffix = buyerCancels ? "buyer" : "seller";
+        long sellerId = authService.register("cancel_s_" + suffix, "123456", "卖家", "东校区").user().id();
+        long buyerId = authService.register("cancel_b_" + suffix, "123456", "买家", "东校区").user().id();
+        User seller = users.findById(sellerId).orElseThrow();
+        User buyer = users.findById(buyerId).orElseThrow();
+        ItemView item = itemService.publish(seller, "旧台灯", "", 1000, "生活", "GOOD");
+        OrderView order = orderService.create(buyer, item.id());
+        User actor = buyerCancels ? buyer : seller;
+        long otherId = buyerCancels ? sellerId : buyerId;
+
+        assertEquals("CANCELLED", orderService.cancel(actor, order.id(), "时间不合适").status());
+        assertEquals("ON_SALE", itemService.detail(item.id()).status());
+        assertEquals(CreditPolicy.BASE_SCORE - 1, users.findById(actor.getId()).orElseThrow().getCreditScore());
+        assertEquals(CreditPolicy.BASE_SCORE, users.findById(otherId).orElseThrow().getCreditScore());
     }
 }
