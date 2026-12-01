@@ -109,9 +109,20 @@ campus-market/
 
 ## 8. 原创性与第三方说明
 
-- 业务代码 100% 由本人编写，未复制任何开源项目源码。
+- 未复制任何开源项目源码；代码为**本人与 AI 协作完成**：本人独立实现信用分策略模块，其余由 AI 生成初稿、本人逐文件审阅修改。比例与范围见下方“本人编写的部分”。
 - 使用的第三方组件仅为构建与运行依赖（Spring Boot / Spring Framework / Hibernate / H2 / MySQL Connector），逐条列在 [THIRD_PARTY.md](THIRD_PARTY.md)，并注明许可证与用途。
 - 设计思想参考（未复制代码）：RFC 7519（JWT 结构）、OWASP Password Storage Cheat Sheet、Spring 官方文档。详见 [docs/07-references.md](docs/07-references.md)。
+
+### 本人编写的部分（课程要求）
+
+| 项 | 内容 |
+|---|---|
+| 本人独立编写 | `src/main/java/com/example/campusmarket/user/CreditPolicy.java`：5 个方法、9 处规则判断，约 36 行有效代码 |
+| 本人完成的其他修改 | README 版权署名、`LICENSE` |
+| **占代码总量比例** | **约 1.9%**（36 / 1903 行主代码）；按模块计为 38 个 Java 文件中的 1 个 |
+| 其余部分 | AI 生成初稿，本人审阅确认；业务规则、技术选型与最终取舍由本人负责 |
+
+完整说明见 [docs/08-appendix.md](docs/08-appendix.md) 第 2 节（含 AI 辅助范围与验证记录）。
 
 ## 9. 提交记录说明
 
