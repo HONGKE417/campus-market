@@ -6,6 +6,8 @@
 
 面向大邱加图立大学晓星校区（河阳）的校园二手交易项目。学生可以创建集市账号、浏览和发布闲置商品、下单并线下交接。订单确认、收货、取消和评价由后端记录。
 
+[韩语演示视频（YouTube）](https://youtu.be/jsY5pHbdSlc) · [韩语提交正文](SUBMISSION.ko.md)
+
 ![晓星校区注册页](docs/images/register-ko.png)
 
 ## 运行

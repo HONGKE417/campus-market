@@ -77,6 +77,8 @@ Started CampusMarketApplication in 4.238 seconds
 
 ## 5. 晓星校区注册页
 
+[韩语演示视频（YouTube）](https://youtu.be/jsY5pHbdSlc)展示了注册、商品搜索与发布、下单、卖家确认、买家收货、五星评价及信用分变化。
+
 ![晓星校区注册页韩语版](images/register-ko.png)
 
 在 Chrome 的桌面和移动视口检查了注册页。验证项目包括中韩切换时保留表单输入、两次密码不一致、用户名重复、成功后自动登录，以及个人资料保存的晓星校区默认值。[移动端截图](images/register-mobile.png)
