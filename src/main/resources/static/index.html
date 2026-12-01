@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>校园二手集市 · Campus Market</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --ink: #1d2433;
+      --muted: #6b7280;
+      --brand: #2f6bff;
+      --line: #e5e9f2;
+      --ok: #12805c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 28px; background: #0f172a; color: #fff;
+      position: sticky; top: 0; z-index: 10;
+    }
+    .brand { font-weight: 700; font-size: 18px; letter-spacing: .5px; }
+    .brand span { font-weight: 400; font-size: 12px; color: #9fb0d0; margin-left: 8px; }
+    .actions { display: flex; gap: 8px; align-items: center; }
+    button {
+      border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer;
+      font-size: 13px; background: var(--brand); color: #fff;
+    }
+    button.ghost { background: transparent; border: 1px solid #3b4a66; color: #dbe4f5; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .who { font-size: 13px; color: #cbd5e1; margin-right: 6px; }
+    main { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
+    .hero { margin-bottom: 18px; }
+    .hero h1 { font-size: 24px; margin: 0 0 6px; }
+    .hero p { margin: 0; color: var(--muted); font-size: 14px; }
+    .toolbar {
+      display: flex; gap: 8px; flex-wrap: wrap; background: var(--card);
+      border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 18px 0;
+    }
+    .toolbar input, .toolbar select {
+      padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px;
+    }
+    .toolbar input { flex: 1; min-width: 180px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .card h3 { margin: 0; font-size: 15px; }
+    .card .desc { color: var(--muted); font-size: 13px; min-height: 34px; }
+    .price { color: #d33; font-weight: 700; font-size: 18px; }
+    .meta { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+    .tag { background: #eef2ff; color: #3b4fd8; border-radius: 6px; padding: 2px 6px; font-size: 11px; }
+    .empty { color: var(--muted); padding: 30px; text-align: center; }
+    dialog {
+      border: 0; border-radius: 14px; padding: 24px; width: min(420px, 92vw);
+      box-shadow: 0 18px 50px rgba(15, 23, 42, .25);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, .45); }
+    dialog h2 { margin: 0 0 14px; font-size: 18px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+    input, textarea, select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; font-family: inherit; }
+    .row { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.6; }
+    #toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px;
+      font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    #toast.show { opacity: 1; }
+    #toast.error { background: #b3261e; }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">校园二手集市<span>Campus Market</span></div>
+  <div class="actions">
+    <span id="who" class="who"></span>
+    <button id="authBtn">登录</button>
+    <button id="logoutBtn" class="ghost" hidden>退出</button>
+    <button id="publishBtn" hidden>发布商品</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>让闲置在校园里流动起来</h1>
+    <p>实名注册 · 信用分 · 订单状态流转 · 交易后评价。所有接口由本项目自行实现。</p>
+  </section>
+
+  <div class="toolbar">
+    <input id="keyword" placeholder="搜索商品标题，例如：显示器">
+    <select id="category">
+      <option value="">全部分类</option>
+      <option>书籍</option><option>数码</option><option>交通</option>
+      <option>生活</option><option>运动</option><option>其他</option>
+    </select>
+    <button id="searchBtn">搜索</button>
+  </div>
+
+  <section id="items" class="grid"></section>
+</main>
+
+<dialog id="authDialog">
+  <h2 id="authTitle">登录</h2>
+  <label>用户名</label>
+  <input id="username" autocomplete="username">
+  <label>密码</label>
+  <input id="password" type="password" autocomplete="current-password">
+  <div id="registerOnly" hidden>
+    <label>昵称</label>
+    <input id="nickname">
+    <label>校区</label>
+    <input id="campus" placeholder="例如：东校区">
+  </div>
+  <div class="row">
+    <button class="ghost" id="switchMode" type="button">切换到注册</button>
+    <button id="authSubmit" type="button">登录</button>
+  </div>
+  <p class="hint">演示账号：stu_li / 123456（数据库为空时会自动写入）</p>
+</dialog>
+
+<dialog id="publishDialog">
+  <h2>发布商品</h2>
+  <label>标题</label>
+  <input id="pTitle" maxlength="60">
+  <label>价格（元）</label>
+  <input id="pPrice" type="number" min="0.01" step="0.01">
+  <label>分类</label>
+  <select id="pCategory">
+    <option>书籍</option><option>数码</option><option>交通</option>
+    <option>生活</option><option>运动</option><option>其他</option>
+  </select>
+  <label>成色</label>
+  <select id="pCondition">
+    <option value="NEW">全新</option>
+    <option value="LIKE_NEW">几乎全新</option>
+    <option value="GOOD">轻微使用</option>
+    <option value="FAIR">明显使用痕迹</option>
+  </select>
+  <label>描述</label>
+  <textarea id="pDesc" rows="3" maxlength="2000"></textarea>
+  <div class="row">
+    <button class="ghost" id="publishCancel" type="button">取消</button>
+    <button id="publishSubmit" type="button">发布</button>
+  </div>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+  const state = {
+    token: localStorage.getItem('cm_token'),
+    user: JSON.parse(localStorage.getItem('cm_user') || 'null'),
+    mode: 'login'
+  };
+  const $ = (id) => document.getElementById(id);
+
+  function toast(message, isError = false) {
+    const el = $('toast');
+    el.textContent = message;
+    el.className = 'show' + (isError ? ' error' : '');
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { el.className = ''; }, 2600);
+  }
+
+  async function api(path, options = {}) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (state.token) headers.Authorization = 'Bearer ' + state.token;
+    const response = await fetch(path, { ...options, headers: { ...headers, ...(options.headers || {}) } });
+    const body = await response.json().catch(() => ({ code: 500, message: '响应不是合法 JSON' }));
+    if (!response.ok || body.code !== 0) {
+      if (response.status === 401) signOut(false);
+      throw new Error(body.message || '请求失败');
+    }
+    return body.data;
+  }
+
+  function money(cents) { return '¥' + (cents / 100).toFixed(2); }
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function refreshIdentity() {
+    $('who').textContent = state.user ? `${state.user.nickname} · 信用 ${state.user.creditScore}` : '';
+    $('authBtn').hidden = !!state.user;
+    $('logoutBtn').hidden = !state.user;
+    $('publishBtn').hidden = !state.user;
+  }
+
+  function signOut(notify = true) {
+    state.token = null;
+    state.user = null;
+    localStorage.removeItem('cm_token');
+    localStorage.removeItem('cm_user');
+    refreshIdentity();
+    if (notify) toast('已退出登录');
+  }
+
+  async function loadItems() {
+    const keyword = $('keyword').value.trim();
+    const category = $('category').value;
+    const query = new URLSearchParams();
+    if (keyword) query.set('keyword', keyword);
+    if (category) query.set('category', category);
+    try {
+      const page = await api('/api/items?' + query.toString());
+      renderItems(page.list);
+    } catch (err) {
+      $('items').innerHTML = `<p class="empty">加载失败：${escapeHtml(err.message)}</p>`;
+    }
+  }
+
+  function renderItems(list) {
+    if (!list.length) {
+      $('items').innerHTML = '<p class="empty">还没有符合条件的商品，换个关键词试试。</p>';
+      return;
+    }
+    $('items').innerHTML = list.map((item) => `
+      <article class="card">
+        <div class="meta"><span class="tag">${escapeHtml(item.category)}</span><span>${escapeHtml(item.status)}</span></div>
+        <h3>${escapeHtml(item.title)}</h3>
+        <div class="desc">${escapeHtml(item.description || '卖家没有填写描述')}</div>
+        <div class="price">${money(item.priceCents)}</div>
+        <div class="meta">
+          <span>${escapeHtml(item.sellerNickname)} · 信用 ${item.sellerCredit}</span>
+          <span>浏览 ${item.viewCount}</span>
+        </div>
+        <div class="row" style="margin-top:4px">
+          <button data-buy="${item.id}" ${item.status === 'ON_SALE' ? '' : 'disabled'}>
+            ${item.status === 'ON_SALE' ? '立即下单' : '不可下单'}
+          </button>
+        </div>
+      </article>
+    `).join('');
+  }
+
+  async function buy(itemId) {
+    if (!state.user) { toast('请先登录', true); openAuth('login'); return; }
+    try {
+      const order = await api('/api/orders', { method: 'POST', body: JSON.stringify({ itemId: Number(itemId) }) });
+      toast(`下单成功：${order.itemTitle}，等待卖家确认`);
+      await loadItems();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  }
+
+  function openAuth(mode) {
+    state.mode = mode;
+    $('authTitle').textContent = mode === 'login' ? '登录' : '注册';
+    $('authSubmit').textContent = mode === 'login' ? '登录' : '注册';
+    $('switchMode').textContent = mode === 'login' ? '切换到注册' : '切换到登录';
+    $('registerOnly').hidden = mode === 'login';
+    $('authDialog').showModal();
+  }
+
+  async function submitAuth() {
+    const payload = {
+      username: $('username').value.trim(),
+      password: $('password').value
+    };
+    if (state.mode === 'register') {
+      payload.nickname = $('nickname').value.trim();
+      payload.campus = $('campus').value.trim();
+    }
+    try {
+      const result = await api('/api/auth/' + state.mode, { method: 'POST', body: JSON.stringify(payload) });
+      state.token = result.token;
+      state.user = result.user;
+      localStorage.setItem('cm_token', state.token);
+      localStorage.setItem('cm_user', JSON.stringify(state.user));
+      refreshIdentity();
+      $('authDialog').close();
+      toast(state.mode === 'login' ? '登录成功' : '注册成功，已自动登录');
+    } catch (err) {
+      toast(err.message, true);
+    }
+  }
+
+  async function submitPublish() {
+    const price = Number($('pPrice').value);
+    if (!price || price <= 0) { toast('价格必须大于 0', true); return; }
+    const payload = {
+      title: $('pTitle').value.trim(),
+      description: $('pDesc').value.trim(),
+      priceCents: Math.round(price * 100),
+      category: $('pCategory').value,
+      conditionGrade: $('pCondition').value
+    };
+    try {
+      await api('/api/items', { method: 'POST', body: JSON.stringify(payload) });
+      $('publishDialog').close();
+      toast('发布成功');
+      await loadItems();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  }
+
+  $('searchBtn').addEventListener('click', loadItems);
+  $('keyword').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadItems(); });
+  $('authBtn').addEventListener('click', () => openAuth('login'));
+  $('logoutBtn').addEventListener('click', () => signOut());
+  $('switchMode').addEventListener('click', () => openAuth(state.mode === 'login' ? 'register' : 'login'));
+  $('authSubmit').addEventListener('click', submitAuth);
+  $('publishBtn').addEventListener('click', () => $('publishDialog').showModal());
+  $('publishCancel').addEventListener('click', () => $('publishDialog').close());
+  $('publishSubmit').addEventListener('click', submitPublish);
+  $('items').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-buy]');
+    if (btn && !btn.disabled) buy(btn.dataset.buy);
+  });
+
+  refreshIdentity();
+  loadItems();
+</script>
+</body>
+</html>
