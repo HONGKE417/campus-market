@@ -107,11 +107,12 @@ TradeOrder order = new TradeOrder(item, buyer, item.getSeller(), item.getPriceCe
 |---|---|---|
 | auth | 5 | 令牌、口令、拦截器、注解、解析器 |
 | common | 4 | 响应、错误码、异常、全局处理 |
-| item | 5 | 实体、仓储、服务、控制器、视图 |
-| order | 5 | 实体、仓储、服务、控制器、状态机 |
-| review | 4 | 实体、仓储、服务、控制器 |
-| user | 5 | 实体、仓储、服务、控制器、视图 |
-| config/seed | 2 | Web 配置、演示数据 |
+| item | 6 | 实体、状态、仓储、服务、控制器、视图 |
+| order | 7 | 实体、状态、状态机、仓储、服务、控制器、视图 |
+| review | 5 | 实体、仓储、服务、控制器、视图 |
+| user | 7 | 实体、仓储、服务、控制器、视图、认证 |
+| config/seed/app | 3 | Web 配置、演示数据、启动类 |
 | test | 5 | 单测 3 组 + 集成测试 + 上下文测试 |
 
-> 具体行数以 `git ls-files | xargs wc -l` 的输出为准，提交前更新到这里。
+统计（2026-12-01）：主代码 37 个文件、1812 行；测试 5 个文件、229 行；文档 598 行。
+复现命令：`git ls-files '*.java' | xargs wc -l`。
