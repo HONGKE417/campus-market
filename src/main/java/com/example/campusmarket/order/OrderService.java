@@ -5,6 +5,7 @@ import com.example.campusmarket.common.ErrorCode;
 import com.example.campusmarket.item.Item;
 import com.example.campusmarket.item.ItemRepository;
 import com.example.campusmarket.item.ItemStatus;
+import com.example.campusmarket.user.CreditPolicy;
 import com.example.campusmarket.user.User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,8 +65,8 @@ public class OrderService {
         Item item = order.getItem();
         item.setStatus(ItemStatus.SOLD);
         item.touch();
-        order.getSeller().adjustCredit(2);
-        order.getBuyer().adjustCredit(2);
+        order.getSeller().adjustCredit(CreditPolicy.deltaForCompletedDeal());
+        order.getBuyer().adjustCredit(CreditPolicy.deltaForCompletedDeal());
         return OrderView.from(order);
     }
 
@@ -84,7 +85,7 @@ public class OrderService {
             item.setStatus(ItemStatus.ON_SALE);
             item.touch();
         }
-        actor.adjustCredit(-1);
+        actor.adjustCredit(CreditPolicy.deltaForCancelledByActor());
         return OrderView.from(order);
     }
 

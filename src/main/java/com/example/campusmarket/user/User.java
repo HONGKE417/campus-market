@@ -60,7 +60,7 @@ public class User {
      * 信用分调整，限制在 [0,150]，避免异常数据把用户打到负分。
      */
     public void adjustCredit(int delta) {
-        this.creditScore = Math.max(0, Math.min(150, this.creditScore + delta));
+        this.creditScore = CreditPolicy.apply(this.creditScore, delta);
     }
 
     public Long getId() {

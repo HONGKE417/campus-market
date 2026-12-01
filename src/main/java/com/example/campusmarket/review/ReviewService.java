@@ -5,6 +5,7 @@ import com.example.campusmarket.common.ErrorCode;
 import com.example.campusmarket.order.OrderRepository;
 import com.example.campusmarket.order.OrderStatus;
 import com.example.campusmarket.order.TradeOrder;
+import com.example.campusmarket.user.CreditPolicy;
 import com.example.campusmarket.user.User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,7 +45,7 @@ public class ReviewService {
         }
         Review review = reviews.save(new Review(orderId, reviewer.getId(),
                 order.getSeller().getId(), rating, comment));
-        order.getSeller().adjustCredit(rating - 3);
+        order.getSeller().adjustCredit(CreditPolicy.deltaForReview(rating));
         return ReviewView.from(review);
     }
 

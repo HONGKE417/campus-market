@@ -191,7 +191,7 @@
   }
 
   function refreshIdentity() {
-    $('who').textContent = state.user ? `${state.user.nickname} · 信用 ${state.user.creditScore}` : '';
+    $('who').textContent = state.user ? `${state.user.nickname} · 信用 ${state.user.creditScore}（${state.user.creditLevel}）` : '';
     $('authBtn').hidden = !!state.user;
     $('logoutBtn').hidden = !state.user;
     $('publishBtn').hidden = !state.user;
