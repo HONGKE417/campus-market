@@ -31,6 +31,8 @@ Started CampusMarketApplication in 4.238 seconds
 
 冷启动约 4.2 秒；`GET /` 返回 200，页面大小约 12.8 KB。
 
+GitHub Actions：推送 `main` 后自动执行 `./mvnw -B verify`，最近一次运行结论为 **success**（见仓库 Actions 页面）。首次运行曾因 Windows 检出丢失 `mvnw` 可执行位而失败（exit 126），已用 `git update-index --chmod=+x mvnw` 修复并升级 actions 版本。
+
 ## 3. 测试结果
 
 ```powershell
