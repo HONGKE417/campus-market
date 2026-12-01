@@ -119,4 +119,4 @@ campus-market/
 
 ## 10. 许可证
 
-[MIT](LICENSE) © 2026 [你的姓名]
+[MIT](LICENSE) © 2026 [장위펑]
